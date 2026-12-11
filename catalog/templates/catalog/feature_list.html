@@ -1,0 +1,5 @@
+<dl class="detail-facts mb-0">
+    {% for label, available in features %}
+        <div><dt>{{ label }}</dt><dd>{{ available|yesno:"Да,Нет" }}</dd></div>
+    {% endfor %}
+</dl>

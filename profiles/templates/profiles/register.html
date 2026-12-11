@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+
+{% block title %}Регистрация · Музеи и выставки{% endblock %}
+
+{% block content %}
+    <h1 class="mb-4">Регистрация</h1>
+    <form method="post" class="account-form login-form">
+        {% csrf_token %}
+        {{ form.as_div }}
+        <button class="btn btn-primary" type="submit">Зарегистрироваться</button>
+    </form>
+    <p class="mt-3">Уже есть аккаунт? <a href="{% url 'login' %}">Войти</a></p>
+{% endblock %}

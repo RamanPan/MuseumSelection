@@ -1,0 +1,8 @@
+<details class="filter-field" {% if field.value or field.errors %}open{% endif %}>
+    <summary class="fw-semibold">{{ field.label }}</summary>
+    <fieldset class="mt-2">
+        <legend class="visually-hidden">{{ field.label }}</legend>
+        {{ field.errors }}
+        {{ field }}
+    </fieldset>
+</details>

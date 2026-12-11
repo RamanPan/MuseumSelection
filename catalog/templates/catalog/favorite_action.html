@@ -1,0 +1,16 @@
+{% if remove %}
+    {% url "profiles:remove_favorite" venue.pk as action_url %}
+{% else %}
+    {% url "profiles:add_favorite" venue.pk as action_url %}
+{% endif %}
+<form action="{{ action_url }}" method="post">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    {% if remove %}
+        <button type="submit" class="btn btn-outline-primary btn-sm"
+                aria-label="Убрать из избранного: {{ venue.name }}">Убрать из избранного</button>
+    {% else %}
+        <button type="submit" class="btn btn-outline-primary btn-sm"
+                aria-label="В избранное: {{ venue.name }}">В избранное</button>
+    {% endif %}
+</form>

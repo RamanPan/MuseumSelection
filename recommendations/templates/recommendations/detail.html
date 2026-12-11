@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Результаты подбора · Музеи и выставки{% endblock %}
+
+{% block content %}
+    <header class="detail-heading mb-4">
+        <div>
+            <p class="text-body-secondary mb-1">Расчёт №{{ run.pk }} · {{ run.created_at|date:"j E Y, H:i" }}</p>
+            <h1 class="page-title mb-0">Результаты подбора</h1>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-primary" href="{% url 'recommendations:repeat' run.pk %}">Изменить параметры и повторить</a>
+            <a class="btn btn-outline-primary" href="{% url 'recommendations:history' %}">История рекомендаций</a>
+        </div>
+    </header>
+
+    <div class="row g-3 mb-4">
+        <div class="col-lg-7">
+            <section class="surface recommendation-summary h-100" aria-labelledby="outcome-heading">
+                <h2 class="section-title" id="outcome-heading">
+                    {% if not rows %}Подходящих объектов нет
+                    {% elif rows|length == 1 %}Единственный подходящий объект
+                    {% elif compromises|length > 1 %}Несколько компромиссных решений
+                    {% else %}Компромиссное решение{% endif %}
+                </h2>
+                {% if compromises %}
+                    <ol class="list-unstyled mb-3">
+                        {% for row in compromises %}
+                            <li class="mb-2">
+                                <span class="venue-kind d-block">{{ row.kind }} · место {{ row.item.rank_q }} по Q</span>
+                                {% if row.in_catalog %}
+                                    <a class="fs-5 fw-semibold" href="{% url 'catalog:detail' row.item.venue_id %}">{{ row.item.name }}</a>
+                                {% else %}
+                                    <span class="fs-5 fw-semibold">{{ row.item.name }}</span>
+                                {% endif %}
+                            </li>
+                        {% endfor %}
+                    </ol>
+                {% endif %}
+                <p class="mb-0">{{ run.summary }}</p>
+            </section>
+        </div>
+        <div class="col-lg-5">
+            <section class="surface h-100" aria-labelledby="conditions-heading">
+                <h2 class="section-title" id="conditions-heading">Условия выбора</h2>
+                {% if run.dq == None %}
+                    <p class="mb-0">Проверки C1 и C2 и порог DQ применяются, когда есть хотя бы два подходящих объекта.</p>
+                {% else %}
+                    <dl class="mb-0">
+                        <dt>C1 · Приемлемое преимущество</dt>
+                        <dd>
+                            <strong>{{ run.c1|yesno:"Выполнено,Не выполнено" }}.</strong>
+                            Для выполнения разница между Q двух первых мест должна быть не меньше порога DQ = {{ run.dq|floatformat:4 }}.
+                        </dd>
+                        <dt>C2 · Приемлемая устойчивость</dt>
+                        <dd class="mb-0">
+                            <strong>{{ run.c2|yesno:"Выполнено,Не выполнено" }}.</strong>
+                            Для выполнения лидер по Q должен иметь наименьшее S или R. Равенство с наименьшим значением учитывается.
+                        </dd>
+                    </dl>
+                {% endif %}
+            </section>
+        </div>
+    </div>
+
+    {% if rows %}
+        <section class="mb-4" aria-labelledby="ranking-heading">
+            <div class="detail-heading mb-2">
+                <h2 class="section-title mb-0" id="ranking-heading">Ранжирование объектов</h2>
+                {% if rows|length > 1 %}
+                    <nav class="d-flex flex-wrap gap-2" aria-label="Порядок ранжирования">
+                        {% for key in rank_orders %}
+                            <a class="btn btn-sm {% if order == key %}btn-primary{% else %}btn-outline-primary{% endif %}"
+                               href="?sort={{ key }}#ranking-heading"
+                               {% if order == key %}aria-current="true"{% endif %}>По {{ key|upper }}</a>
+                        {% endfor %}
+                    </nav>
+                {% endif %}
+            </div>
+            <p class="text-body-secondary">
+                S показывает суммарное отклонение от лучших значений, R — наибольшее отклонение по одному критерию.
+                Q объединяет эти показатели для текущего набора объектов. Для всех трёх показателей меньшее значение лучше.
+            </p>
+            <div class="surface comparison-scroll" tabindex="0" role="region" aria-label="Таблица ранжирования">
+                <table class="table recommendation-table mb-0">
+                    <caption class="visually-hidden">Значения и места по каждому показателю VIKOR</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Объект</th>
+                            <th scope="col" {% if order == 'q' %}aria-sort="ascending"{% endif %}>Q · место</th>
+                            <th scope="col" {% if order == 's' %}aria-sort="ascending"{% endif %}>S · место</th>
+                            <th scope="col" {% if order == 'r' %}aria-sort="ascending"{% endif %}>R · место</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in ranked_rows %}
+                            {% with item=row.item %}
+                                <tr {% if item.is_compromise %}class="recommendation-selected"{% endif %}>
+                                    <th scope="row">
+                                        <a href="#assessment-{{ item.rank_q }}">{{ item.name }}</a>
+                                        {% if item.is_compromise %}<span class="venue-kind d-block">Рекомендован</span>{% endif %}
+                                    </th>
+                                    <td>{{ item.q|floatformat:4 }} <span class="text-body-secondary">· {{ item.rank_q }}</span></td>
+                                    <td>{{ item.s|floatformat:4 }} <span class="text-body-secondary">· {{ item.rank_s }}</span></td>
+                                    <td>{{ item.r|floatformat:4 }} <span class="text-body-secondary">· {{ item.rank_r }}</span></td>
+                                </tr>
+                            {% endwith %}
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    {% endif %}
+
+    {% if chart_data %}
+        <section class="surface mb-4" aria-labelledby="graphs-heading">
+            <h2 class="section-title" id="graphs-heading">Графики оценок</h2>
+            <p id="chart-fallback" class="text-body-secondary mb-0">Все оценки доступны в таблице ранжирования. Для графиков загрузите Chart.js и включите JavaScript.</p>
+            <div id="recommendation-charts" hidden>
+                <div class="detail-heading mb-3">
+                    <p class="text-body-secondary mb-0" id="chart-help">Номера слева — места по Q. Тёмно-зелёные столбцы на графике Q отмечают рекомендации.</p>
+                    <div id="chart-filter" hidden>
+                        <label for="chart-group" class="form-label">Места по Q на графиках</label>
+                        <select id="chart-group" class="form-select form-select-sm"></select>
+                    </div>
+                </div>
+                <div class="row g-3">
+                    <div class="col-lg-6">
+                        <h3 class="h6">Q · Компромиссная оценка</h3>
+                        <div class="recommendation-chart"><canvas id="chart-q" role="img" aria-label="Компромиссные оценки Q" aria-describedby="chart-help"></canvas></div>
+                    </div>
+                    <div class="col-lg-6">
+                        <h3 class="h6">S и R · Отклонения от лучших значений</h3>
+                        <div class="recommendation-chart"><canvas id="chart-sr" role="img" aria-label="Отклонения S и R" aria-describedby="chart-help"></canvas></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    {% endif %}
+
+    <section class="surface mb-4" aria-labelledby="parameters-heading">
+        <h2 class="section-title" id="parameters-heading">Параметры расчёта</h2>
+        <dl class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 mb-3">
+            <div class="mb-2"><dt>Дата посещения</dt><dd>{{ visit_date|date:"j E Y" }}</dd></div>
+            <div class="mb-2"><dt>Тип объекта</dt><dd>{{ venue_type }}</dd></div>
+            <div class="mb-2"><dt>Бюджет</dt><dd>{% if run.parameters.max_budget == None %}Без ограничения{% else %}{{ run.parameters.max_budget|floatformat:"-2" }} ₽{% endif %}</dd></div>
+            <div class="mb-2"><dt>Желаемая продолжительность</dt><dd>{{ run.parameters.desired_duration_minutes }} мин</dd></div>
+            <div class="mb-2"><dt>Тематики</dt><dd>{% for theme in run.parameters.themes %}{{ theme.name }}{% if not forloop.last %}, {% endif %}{% empty %}Любые{% endfor %}</dd></div>
+            <div class="mb-2"><dt>Требования к доступности</dt><dd>{{ accessibility|join:", "|default:"Нет обязательных требований" }}</dd></div>
+            <div class="mb-2"><dt>Желаемые услуги</dt><dd>{{ services|join:", "|default:"Любые" }}</dd></div>
+            <div class="mb-2"><dt>Параметр v</dt><dd>{{ run.parameters.v|floatformat:"-2" }}</dd></div>
+        </dl>
+        <h3 class="h5">Нормализованные веса</h3>
+        <p class="text-body-secondary">VIKOR приводит введённые веса к общей сумме 1. В таблице показаны округлённые значения.</p>
+        <div class="comparison-scroll" tabindex="0" role="region" aria-label="Таблица весов">
+            <table class="table recommendation-table mb-0">
+                <thead>
+                    <tr><th scope="col">Критерий</th><th scope="col">Введённый вес</th><th scope="col">Нормализованный вес</th></tr>
+                </thead>
+                <tbody>
+                    {% for criterion, weight in criteria_weights %}
+                        <tr><th scope="row">{{ criterion.label }}</th><td>{{ weight }}</td><td>{{ criterion.weight|floatformat:4 }}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    {% if rows %}
+        {% include "recommendations/criteria_results.html" %}
+    {% endif %}
+    {% if run.excluded %}
+        <section class="surface" aria-labelledby="excluded-heading">
+            <h2 class="section-title" id="excluded-heading">Объекты с неполными данными</h2>
+            <ul class="mb-0">
+                {% for entry in run.excluded %}
+                    <li><strong>{{ entry.name }}</strong> · {{ entry.reasons|join:" " }}</li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% endif %}
+{% endblock %}
+
+{% block scripts %}
+    {% if chart_data %}
+        {{ chart_data|json_script:"recommendation-chart-data" }}
+        <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"
+                integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ"
+                crossorigin="anonymous"></script>
+        <script defer src="{% static 'js/recommendation-charts.js' %}"></script>
+    {% endif %}
+{% endblock %}

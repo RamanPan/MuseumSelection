@@ -1,0 +1,13 @@
+<div class="recommendation-range">
+    <div class="d-flex justify-content-between align-items-start gap-2">
+        {{ field.label_tag }}
+        <output for="{{ field.id_for_label }}" class="range-value">{{ field.value|default_if_none:"" }}</output>
+    </div>
+    {{ field.errors }}
+    {{ field }}
+    <div class="d-flex justify-content-between small text-body-secondary" aria-hidden="true">
+        <span>{{ field.field.widget.attrs.min }}</span>
+        <span>{{ field.field.widget.attrs.max }}</span>
+    </div>
+    <div class="helptext" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</div>
+</div>

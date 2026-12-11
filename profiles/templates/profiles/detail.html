@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block title %}Личный кабинет · Музеи и выставки{% endblock %}
+
+{% block content %}
+    <h1 class="mb-4">Личный кабинет</h1>
+    <dl>
+        <dt>Имя пользователя</dt>
+        <dd>{{ user.get_username }}</dd>
+        {% if user.get_full_name %}
+            <dt>Имя и фамилия</dt>
+            <dd>{{ user.get_full_name }}</dd>
+        {% endif %}
+        {% if user.email %}
+            <dt>Электронная почта</dt>
+            <dd>{{ user.email }}</dd>
+        {% endif %}
+    </dl>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-primary" href="{% url 'profiles:edit' %}">Редактировать профиль</a>
+        <a class="btn btn-primary" href="{% url 'preferences:edit' %}">Настроить предпочтения</a>
+        <a class="btn btn-outline-primary" href="{% url 'recommendations:history' %}">История рекомендаций</a>
+        <a class="btn btn-outline-primary" href="{% url 'profiles:favorites' %}">Избранное</a>
+    </div>
+{% endblock %}

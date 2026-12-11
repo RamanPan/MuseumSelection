@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}Предпочтения · Музеи и выставки{% endblock %}
+
+{% block content %}
+    <h1 class="mb-4">Предпочтения</h1>
+    <form method="post" class="account-form">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+
+        <div class="row g-4 mb-4">
+            <div class="col-lg-6">
+                {{ form.themes.as_field_group }}
+            </div>
+            <div class="col-lg-6">
+                <fieldset>
+                    <legend>Параметры посещения</legend>
+                    <div>{{ form.venue_type.as_field_group }}</div>
+                    <div>{{ form.max_budget.as_field_group }}</div>
+                    <div>{{ form.desired_duration_minutes.as_field_group }}</div>
+                </fieldset>
+            </div>
+            <div class="col-lg-6">
+                <fieldset>
+                    <legend>Обязательные требования к доступной среде</legend>
+                    {% for field in form.accessibility_fields %}
+                        <div class="mb-2">
+                            {{ field.errors }}
+                            <label class="fw-normal">{{ field }} {{ field.label }}</label>
+                        </div>
+                    {% endfor %}
+                </fieldset>
+            </div>
+            <div class="col-lg-6">
+                <fieldset>
+                    <legend>Желаемые дополнительные услуги</legend>
+                    {% for field in form.service_fields %}
+                        <div class="mb-2">
+                            {{ field.errors }}
+                            <label class="fw-normal">{{ field }} {{ field.label }}</label>
+                        </div>
+                    {% endfor %}
+                </fieldset>
+            </div>
+        </div>
+
+        <fieldset class="mb-4" aria-describedby="weights-help">
+            <legend>Веса критериев VIKOR</legend>
+            <p class="text-body-secondary" id="weights-help">
+                Укажите важность каждого критерия от 0 до 10. Хотя бы один вес должен быть больше нуля.
+            </p>
+            <div class="row">
+                {% for field in form.weight_fields %}
+                    <div class="col-md-6">{{ field.as_field_group }}</div>
+                {% endfor %}
+            </div>
+        </fieldset>
+        <div class="mb-4">
+            {{ form.v.as_field_group }}
+        </div>
+        <button class="btn btn-primary" type="submit">Сохранить предпочтения</button>
+        <a class="btn btn-link" href="{% url 'profiles:detail' %}">Отмена</a>
+    </form>
+{% endblock %}

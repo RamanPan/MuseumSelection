@@ -1,0 +1,45 @@
+<article class="venue-card h-100">
+    <a href="{% url 'catalog:detail' venue.pk %}" class="venue-cover" tabindex="-1" aria-hidden="true">
+        {% if venue.cover_url %}
+            <img src="{{ venue.cover_url }}" alt="" loading="lazy" decoding="async">
+        {% else %}
+            <span>Фото отсутствует</span>
+        {% endif %}
+    </a>
+    <div class="venue-card-body">
+        <span class="venue-kind">{{ venue.get_kind_display }}</span>
+        <h2 class="venue-title">
+            <a href="{% url 'catalog:detail' venue.pk %}">{{ venue.name }}</a>
+        </h2>
+        <p class="venue-themes">
+            {% for theme in venue.themes.all %}{{ theme.name }}{% if not forloop.last %}, {% endif %}{% empty %}Тематики не указаны{% endfor %}
+        </p>
+        <dl class="venue-facts">
+            <div>
+                <dt>Билет</dt>
+                <dd>{% if venue.price == 0 %}Бесплатно{% else %}{{ venue.price|floatformat:"-2" }} ₽{% endif %}</dd>
+            </div>
+            <div>
+                <dt>Рейтинг</dt>
+                <dd>{{ venue.rating|floatformat:"-2" }} <span class="text-body-secondary">/ 5</span></dd>
+            </div>
+        </dl>
+        {% if catalog_controls or favorites_page %}
+            <div class="venue-actions">
+                {% if catalog_controls %}
+                    <label class="form-check-label d-flex gap-2 align-items-center">
+                        <input class="form-check-input m-0" type="checkbox" name="id" value="{{ venue.pk }}"
+                               form="catalog-form" {% if venue.pk in selected_ids %}checked{% endif %}
+                               aria-label="Сравнить: {{ venue.name }}">
+                        Сравнить
+                    </label>
+                {% endif %}
+                {% if favorites_page or venue.is_favorite %}
+                    {% include "catalog/favorite_action.html" with remove=True %}
+                {% elif user.is_authenticated %}
+                    {% include "catalog/favorite_action.html" %}
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+</article>

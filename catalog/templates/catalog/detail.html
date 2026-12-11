@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block title %}{{ venue.name }} · Музеи и выставки{% endblock %}
+
+{% block content %}
+    <nav aria-label="Путь к карточке" class="mb-3"><a href="{% url 'catalog:index' %}">← Каталог</a></nav>
+    <div class="detail-heading mb-4">
+        <div>
+            <span class="venue-kind">{{ venue.get_kind_display }}</span>
+            <h1 class="page-title my-2">{{ venue.name }}</h1>
+            <p class="text-body-secondary mb-0">{{ venue.address|default:"Адрес не указан" }}</p>
+        </div>
+        {% if user.is_authenticated %}
+            {% include "catalog/favorite_action.html" with remove=venue.is_favorite %}
+        {% else %}
+            <a class="btn btn-outline-primary" href="{% url 'login' %}?next={{ request.get_full_path|urlencode:'' }}">Войти и сохранить</a>
+        {% endif %}
+    </div>
+
+    <div class="detail-layout">
+        <div class="vstack gap-3">
+            {% with photos=venue.photos.all %}
+                {% if photos %}
+                    <div class="venue-gallery">
+                        {% for photo in photos %}
+                            <img src="{{ photo.url }}" alt="{{ venue.name }}, фото {{ forloop.counter }}"
+                                 {% if not forloop.first %}loading="lazy"{% endif %} decoding="async">
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+            <section class="surface">
+                <h2 class="section-title">Об объекте</h2>
+                <div class="venue-description">{{ venue.description|default:"Описание пока не добавлено."|linebreaks }}</div>
+                <p class="mb-0">
+                    <strong>Тематики:</strong>
+                    {% for theme in venue.themes.all %}{{ theme.name }}{% if not forloop.last %}, {% endif %}{% empty %}не указаны{% endfor %}
+                </p>
+            </section>
+            <div class="row row-cols-1 row-cols-md-2 g-3">
+                <section class="col">
+                    <div class="surface h-100">
+                        <h2 class="section-title">Доступная среда</h2>
+                        {% include "catalog/feature_list.html" with features=accessibility %}
+                    </div>
+                </section>
+                <section class="col">
+                    <div class="surface h-100">
+                        <h2 class="section-title">Дополнительные услуги</h2>
+                        {% include "catalog/feature_list.html" with features=services %}
+                    </div>
+                </section>
+            </div>
+        </div>
+        <aside class="vstack gap-3">
+            <section class="surface">
+                <h2 class="section-title">Планирование визита</h2>
+                <dl class="detail-facts">
+                    <div><dt>Билет</dt><dd>{% if venue.price == 0 %}Бесплатно{% else %}{{ venue.price|floatformat:"-2" }} ₽{% endif %}</dd></div>
+                    <div><dt>Рейтинг</dt><dd>{{ venue.rating|floatformat:"-2" }} / 5</dd></div>
+                    <div><dt>До метро</dt><dd>{{ venue.metro_distance_meters }} м</dd></div>
+                    <div><dt>Продолжительность</dt><dd>{{ venue.visit_duration_minutes }} мин</dd></div>
+                    {% if venue.exhibition_start %}
+                        <div><dt>Период выставки</dt><dd>{{ venue.exhibition_start|date:"d.m.Y" }} — {{ venue.exhibition_end|date:"d.m.Y" }}</dd></div>
+                    {% endif %}
+                </dl>
+                {% if venue.website_url %}
+                    <a class="btn btn-primary" href="{{ venue.website_url }}">Официальный сайт</a>
+                {% endif %}
+            </section>
+            <section class="surface">
+                <h2 class="section-title">Режим работы</h2>
+                {% if schedule %}
+                    <dl class="detail-facts mb-0">
+                        {% for day, intervals in schedule %}
+                            <div>
+                                <dt>{{ day }}</dt>
+                                <dd>{% for interval in intervals %}{{ interval }}{% if not forloop.last %}<br>{% endif %}{% empty %}Закрыто{% endfor %}</dd>
+                            </div>
+                        {% endfor %}
+                    </dl>
+                {% else %}
+                    <p class="mb-0">Расписание пока не указано.</p>
+                {% endif %}
+            </section>
+        </aside>
+    </div>
+{% endblock %}

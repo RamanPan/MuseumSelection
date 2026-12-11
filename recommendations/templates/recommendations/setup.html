@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Персональный подбор · Музеи и выставки{% endblock %}
+
+{% block content %}
+    <header class="detail-heading mb-3">
+        <h1 class="page-title mb-0">Персональный подбор</h1>
+        <a class="btn btn-outline-primary" href="{% url 'recommendations:history' %}">История рекомендаций</a>
+    </header>
+    <p class="lead mb-4">Укажите условия посещения и расставьте приоритеты. VIKOR сравнит подходящие объекты по семи критериям.</p>
+
+    <form method="post" action="{% url 'recommendations:setup' %}" class="recommendation-form">
+        {% csrf_token %}
+        <div class="detail-heading mb-4">
+            <div class="text-body-secondary">
+                {% if source_run %}
+                    Загружены параметры <a href="{% url 'recommendations:detail' source_run.pk %}">расчёта №{{ source_run.pk }}</a>.
+                {% elif not form.is_bound %}
+                    Загружены предпочтения из профиля.
+                {% endif %}
+                Изменения действуют для этого расчёта.
+            </div>
+            <a class="btn btn-outline-primary" href="{% url 'recommendations:setup' %}">Загрузить сохранённые предпочтения</a>
+        </div>
+        {% if missing_themes %}
+            <p class="alert alert-warning" role="status">Из каталога удалены тематики: {{ missing_themes|join:", " }}. Проверьте текущий выбор перед запуском.</p>
+        {% endif %}
+        {% if form.errors %}
+            <div class="alert alert-danger" role="alert">
+                Проверьте параметры расчёта. Ошибки указаны рядом с полями.
+                {{ form.non_field_errors }}
+            </div>
+        {% endif %}
+
+        <section class="surface mb-3" aria-labelledby="visit-heading">
+            <h2 class="section-title" id="visit-heading">Условия посещения</h2>
+            <div class="row g-3">
+                <div class="col-md-6">{{ form.visit_date.as_field_group }}</div>
+                <div class="col-md-6">{{ form.venue_type.as_field_group }}</div>
+                <div class="col-md-6">{{ form.max_budget.as_field_group }}</div>
+                <div class="col-md-6">{{ form.desired_duration_minutes.as_field_group }}</div>
+                <div class="col-md-6">
+                    <fieldset>
+                        <legend class="h6">Обязательные требования к доступной среде</legend>
+                        {% for field in form.accessibility_fields %}
+                            <div>
+                                {{ field.errors }}
+                                <label class="fw-normal">{{ field }} {{ field.label }}</label>
+                            </div>
+                        {% endfor %}
+                    </fieldset>
+                </div>
+                <div class="col-md-6">
+                    <fieldset>
+                        <legend class="h6">Интересующие тематики</legend>
+                        {{ form.themes.errors }}
+                        {{ form.themes }}
+                    </fieldset>
+                </div>
+            </div>
+            <details class="mt-3">
+                <summary>Желаемые дополнительные услуги</summary>
+                <div class="mt-2">
+                    <p class="text-body-secondary mb-2">Совпадения с этим списком будут отмечены в результатах. Каждый вид услуг даёт объекту один балл по критерию.</p>
+                    {% for field in form.service_fields %}
+                        <div>
+                            {{ field.errors }}
+                            <label class="fw-normal">{{ field }} {{ field.label }}</label>
+                        </div>
+                    {% endfor %}
+                </div>
+            </details>
+        </section>
+
+        <section class="surface mb-3" aria-labelledby="weights-heading">
+            <h2 class="section-title" id="weights-heading">Важность критериев</h2>
+            <p class="text-body-secondary">0 исключает критерий из оценки, 10 задаёт максимальную важность. Хотя бы один вес должен быть больше нуля.</p>
+            <div class="row g-3">
+                {% for field in form.weight_fields %}
+                    <div class="col-md-6" data-recommendation-weight>
+                        {% include "recommendations/range.html" %}
+                    </div>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="surface mb-4" aria-labelledby="tradeoff-heading">
+            <h2 class="section-title" id="tradeoff-heading">Как выбрать компромисс</h2>
+            {% include "recommendations/range.html" with field=form.v only %}
+        </section>
+        <button class="btn btn-primary" type="submit">Рассчитать рекомендации</button>
+    </form>
+{% endblock %}
+
+{% block scripts %}
+    <script defer src="{% static 'js/recommendation-form.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}История рекомендаций · Музеи и выставки{% endblock %}
+
+{% block content %}
+    <header class="detail-heading mb-4">
+        <h1 class="page-title mb-0">История рекомендаций</h1>
+        <a class="btn btn-primary" href="{% url 'recommendations:setup' %}">Новый подбор</a>
+    </header>
+
+    {% if page.object_list %}
+        <ul class="list-unstyled mb-0">
+            {% for run in page %}
+                <li class="surface mb-2">
+                    <div class="detail-heading">
+                        <div>
+                            <h2 class="h5 mb-1"><a href="{% url 'recommendations:detail' run.pk %}">Расчёт №{{ run.pk }}</a></h2>
+                            <time class="text-body-secondary" datetime="{{ run.created_at|date:'c' }}">{{ run.created_at|date:"j E Y, H:i" }}</time>
+                        </div>
+                        <p class="mb-0">Дата посещения <time datetime="{{ run.parameters.visit_date }}">{{ run.parameters.visit_date }}</time></p>
+                    </div>
+                    <p class="mt-2 mb-0">{{ run.summary }}</p>
+                </li>
+            {% endfor %}
+        </ul>
+        {% if page.has_other_pages %}
+            <nav class="pagination-controls" aria-label="Страницы истории">
+                {% if page.has_previous %}
+                    <a class="btn btn-outline-primary" href="?page={{ page.previous_page_number }}">Назад</a>
+                {% endif %}
+                <span>Страница {{ page.number }} из {{ page.paginator.num_pages }}</span>
+                {% if page.has_next %}
+                    <a class="btn btn-outline-primary" href="?page={{ page.next_page_number }}">Далее</a>
+                {% endif %}
+            </nav>
+        {% endif %}
+    {% else %}
+        <div class="surface empty-state">
+            <h2 class="h5">Расчётов пока нет</h2>
+            <p class="mb-0">Запустите подбор, чтобы увидеть его результат в истории.</p>
+        </div>
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}Сравнение · Музеи и выставки{% endblock %}
+
+{% block content %}
+    <div class="detail-heading mb-4">
+        <h1 class="page-title mb-0">Сравнение</h1>
+        <a class="btn btn-outline-primary" href="{{ catalog_url }}">Изменить выбор в каталоге</a>
+    </div>
+    {% if selection_error %}
+        <p class="alert alert-warning">Часть выбранных объектов пропущена. Можно сравнить до {{ comparison_limit }} объектов с корректными идентификаторами.</p>
+    {% endif %}
+    {% if missing_venues %}
+        <p class="alert alert-warning">Некоторые выбранные объекты больше недоступны.</p>
+    {% endif %}
+
+    {% if rows %}
+        {% if personal_values_missing and user.is_authenticated %}
+            <p><a href="{% url 'preferences:edit' %}">Заполнить предпочтения для расчёта</a></p>
+        {% elif not user.is_authenticated %}
+            <p><a href="{% url 'login' %}?next={{ request.get_full_path|urlencode:'' }}">Войти</a>, чтобы использовать сохранённые предпочтения.</p>
+        {% endif %}
+        <div class="surface comparison-scroll" tabindex="0" role="region" aria-label="Таблица сравнения">
+            <table class="table comparison-table mb-0">
+                <caption class="visually-hidden">Критерии оценки выбранных объектов</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Критерий</th>
+                        {% for venue in venues %}
+                            <th scope="col">
+                                <span class="venue-kind d-block">{{ venue.get_kind_display }}</span>
+                                <a href="{% url 'catalog:detail' venue.pk %}">{{ venue.name }}</a>
+                            </th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for criterion, column, unavailable in rows %}
+                        <tr>
+                            <th scope="row">{{ criterion.label }}, {{ criterion.unit }}</th>
+                            {% if unavailable %}
+                                <td class="text-body-secondary" colspan="{{ venues|length }}">{{ unavailable }}</td>
+                            {% else %}
+                                {% for value in column %}<td>{{ value|floatformat:"-2" }}</td>{% endfor %}
+                            {% endif %}
+                        </tr>
+                    {% endfor %}
+                    <tr>
+                        <th scope="row">Тематики</th>
+                        {% for venue in venues %}
+                            <td>{% for theme in venue.themes.all %}{{ theme.name }}{% if not forloop.last %}, {% endif %}{% empty %}Не указаны{% endfor %}</td>
+                        {% endfor %}
+                    </tr>
+                    <tr>
+                        <th scope="row">Продолжительность посещения, мин</th>
+                        {% for venue in venues %}<td>{{ venue.visit_duration_minutes }}</td>{% endfor %}
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="surface empty-state">
+            <h2 class="h5">Для сравнения нужны хотя бы два объекта</h2>
+            {% if venues %}<p>Сейчас выбран объект «{{ venues.0.name }}».</p>{% endif %}
+            <p class="mb-0">Отметьте нужные карточки в каталоге и нажмите «Сравнить выбранные».</p>
+        </div>
+    {% endif %}
+{% endblock %}

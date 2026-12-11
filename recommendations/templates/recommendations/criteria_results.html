@@ -1,0 +1,68 @@
+<section class="mb-4" aria-labelledby="matrix-heading">
+    <h2 class="section-title" id="matrix-heading">Исходная матрица решений</h2>
+    <p class="text-body-secondary">Значения характеристик, с которых начался расчёт. Стрелка показывает, в какую сторону значение лучше.</p>
+    <div class="surface comparison-scroll" tabindex="0" role="region" aria-label="Исходная матрица решений">
+        <table class="table recommendation-table matrix-table mb-0">
+            <thead>
+                <tr>
+                    <th scope="col">Объект</th>
+                    {% for criterion in run.criteria %}
+                        <th scope="col">
+                            {{ criterion.label }}, {{ criterion.unit }}
+                            <span class="d-block fw-normal text-body-secondary">
+                                {% if criterion.direction == "min" %}↓ Меньше{% else %}↑ Больше{% endif %}
+                            </span>
+                        </th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                    <tr>
+                        <th scope="row">{{ row.item.name }}</th>
+                        {% for criterion, value, deviation, assessment in row.criteria %}
+                            <td>{{ value|floatformat:"-2" }}</td>
+                        {% endfor %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="mb-4" aria-labelledby="assessment-heading">
+    <h2 class="section-title" id="assessment-heading">Сильные и слабые стороны</h2>
+    {% if rows|length == 1 %}
+        <p class="text-body-secondary">Для сравнения сильных и слабых сторон нужны другие подходящие объекты.</p>
+    {% else %}
+        <p class="text-body-secondary">
+            Вклад показывает взвешенное отклонение от лучшего значения среди объектов этого расчёта.
+            Среди критериев с ненулевым весом и различающимися значениями наименьший вклад отмечен как преимущество, наибольший — как слабая сторона.
+        </p>
+    {% endif %}
+    {% for row in rows %}
+        <details class="surface recommendation-assessment mb-2" id="assessment-{{ row.item.rank_q }}">
+            <summary><strong>{{ row.item.rank_q }}. {{ row.item.name }}</strong></summary>
+            {% if services %}
+                <p class="mt-3 mb-0">Совпадения с желаемыми услугами: {{ row.matched_services|join:", "|default:"нет" }}.</p>
+            {% endif %}
+            <div class="comparison-scroll mt-3" tabindex="0" role="region" aria-label="Критерии объекта {{ row.item.name }}">
+                <table class="table recommendation-table mb-0">
+                    <thead>
+                        <tr><th scope="col">Критерий</th><th scope="col">Значение</th><th scope="col">Вклад</th><th scope="col">Оценка</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for criterion, value, deviation, assessment in row.criteria %}
+                            <tr>
+                                <th scope="row">{{ criterion.label }}</th>
+                                <td>{{ value|floatformat:"-2" }} {{ criterion.unit }}</td>
+                                <td>{{ deviation|floatformat:4 }}</td>
+                                <td>{{ assessment }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </details>
+    {% endfor %}
+</section>

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}Избранное · Музеи и выставки{% endblock %}
+
+{% block content %}
+    <h1 class="page-title mb-4">Избранное</h1>
+    {% if venues %}
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xl-4 g-3">
+            {% for venue in venues %}
+                <div class="col">{% include "catalog/venue_card.html" with favorites_page=True %}</div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="surface empty-state">
+            <h2 class="h5">В избранном пока нет объектов</h2>
+            <p>Сохраняйте интересные музеи и выставки из каталога, чтобы вернуться к ним позже.</p>
+            <a class="btn btn-primary" href="{% url 'catalog:index' %}">Открыть каталог</a>
+        </div>
+    {% endif %}
+{% endblock %}
