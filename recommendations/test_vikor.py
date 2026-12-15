@@ -1,6 +1,8 @@
 import unittest
+from unittest.mock import patch
 
 import numpy as np
+import pyomo.environ as pyo
 
 from recommendations.domain.vikor import rank_vikor
 
@@ -62,6 +64,30 @@ class VikorReferenceTests(unittest.TestCase):
         for ranking in (result.rank_s, result.rank_r, result.rank_q):
             self.assertEqual(ranking, (10, 30, 20))
         self.assertEqual(result.compromise_ids, (10, 30))
+
+
+class VikorSolverTests(unittest.TestCase):
+    def test_solver_finds_each_rows_maximum_in_one_run(self):
+        solver = pyo.SolverFactory("highs")
+        with patch("recommendations.domain.vikor.pyo.SolverFactory", return_value=solver), \
+                patch.object(solver, "solve", wraps=solver.solve) as solve:
+            result = rank_vikor([1, 2, 3], [[0, 0], [1, 1], [.2, .8]], [2, 3], ["min", "max"])
+        solve.assert_called_once()
+        np.testing.assert_allclose(result.r, result.deviations.max(axis=1), atol=1e-12, rtol=0)
+
+    @patch("recommendations.domain.vikor.pyo.SolverFactory")
+    def test_missing_solver_cannot_silently_change_calculation(self, factory):
+        factory.return_value.available.return_value = False
+        with self.assertRaisesRegex(RuntimeError, "highspy"):
+            rank_vikor([1], [[1]], [1], ["min"])
+
+    @patch("recommendations.domain.vikor.pyo.SolverFactory")
+    def test_rejects_nonoptimal_solution(self, factory):
+        result = factory.return_value.solve.return_value
+        result.solver.status = pyo.SolverStatus.warning
+        result.solver.termination_condition = pyo.TerminationCondition.infeasible
+        with self.assertRaisesRegex(RuntimeError, "infeasible"):
+            rank_vikor([1, 2], [[1], [2]], [1], ["min"])
 
 
 class VikorCompromiseTests(unittest.TestCase):
